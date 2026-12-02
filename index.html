@@ -661,7 +661,73 @@
         grid-column: span 1;
       }
     }
-  </style>
+  
+    /* === CHẾ ĐỘ TOÀN MÀN HÌNH & TẠM ẨN THANH CÔNG CỤ TRÊN === */
+    .btn-fullscreen-top {
+      appearance: none;
+      border: 1px solid rgba(56, 189, 248, 0.75);
+      background: rgba(14, 165, 233, 0.25);
+      color: #e0f2fe;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+    .btn-fullscreen-top:hover {
+      background: #0284c7;
+      color: #ffffff;
+    }
+    .fs-top-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 6px 14px;
+      border-bottom: 1px solid #334155;
+    }
+    .fs-top-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #7dd3fc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn-exit-fs {
+      appearance: none;
+      border: 1px solid rgba(248, 113, 113, 0.7);
+      background: #dc2626;
+      color: #ffffff;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-exit-fs:hover {
+      background: #b91c1c;
+    }
+    body.is-fullscreen-lab .topbar {
+      display: none !important;
+    }
+    body.is-fullscreen-lab .fs-top-strip {
+      display: flex;
+    }
+    body.is-fullscreen-lab .workspace {
+      max-width: 100%;
+      padding: 8px 12px 12px;
+    }
+    body.is-fullscreen-lab .canvas-container {
+      height: calc(100vh - 135px);
+      min-height: 500px;
+    }
+</style>
 </head>
 <body>
   <div class="app-shell">
@@ -694,6 +760,7 @@
             <button class="chapter-btn" data-grade="10" data-chapter="10-3" style="display:none;">Ch. IV–V: Năng &amp; Động lượng (3)</button>
             <button class="chapter-btn" data-grade="10" data-chapter="10-4" style="display:none;">Ch. VI–VII: Tròn, Hooke, Áp suất (3)</button>
           </div>
+          <button class="btn-fullscreen-top" id="btnFullscreenTop" title="Bật toàn màn hình và ẩn thanh công cụ trên">⛶ Toàn màn hình</button>
         </div>
       </div>
 
@@ -759,6 +826,7 @@
         <button class="sim-tab" data-sim="58" data-chapter="10-4" style="display:none;">Bài 34: Áp suất chất lỏng</button>
       </nav>
     </header>
+    <div class="fs-top-strip" id="fsTopStrip"><span class="fs-top-title" id="fsTopTitle">Đang làm thí nghiệm mô phỏng</span><button class="btn-exit-fs" id="btnExitFs">✕ Thoát toàn màn hình (ESC)</button></div>
 
     <main class="workspace">
       <!-- LEFT 70%: SIMULATION STAGE -->
@@ -8690,6 +8758,66 @@
       resizeCanvas();
       switchSim(0);
       requestAnimationFrame(tick);
+    })();
+  </script>
+
+  <script>
+    (function () {
+      'use strict';
+      var btnFs = document.getElementById('btnFullscreenTop');
+      var btnExit = document.getElementById('btnExitFs');
+      var fsTitle = document.getElementById('fsTopTitle');
+      var stageTitle = document.getElementById('stageTitle');
+
+      function syncTitle() {
+        if (fsTitle && stageTitle) {
+          fsTitle.textContent = stageTitle.textContent || 'Đang làm thí nghiệm mô phỏng';
+        }
+      }
+
+      function triggerResize() {
+        setTimeout(function () {
+          window.dispatchEvent(new Event('resize'));
+        }, 150);
+      }
+
+      function enterFs() {
+        syncTitle();
+        document.body.classList.add('is-fullscreen-lab');
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(function () {});
+        }
+        triggerResize();
+      }
+
+      function exitFs() {
+        document.body.classList.remove('is-fullscreen-lab');
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(function () {});
+        }
+        triggerResize();
+      }
+
+      if (btnFs) btnFs.addEventListener('click', enterFs);
+      if (btnExit) btnExit.addEventListener('click', exitFs);
+
+      document.addEventListener('fullscreenchange', function () {
+        if (!document.fullscreenElement && document.body.classList.contains('is-fullscreen-lab')) {
+          document.body.classList.remove('is-fullscreen-lab');
+          triggerResize();
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && document.body.classList.contains('is-fullscreen-lab')) {
+          exitFs();
+        }
+      });
+
+      if (stageTitle && typeof MutationObserver !== 'undefined') {
+        var observer = new MutationObserver(syncTitle);
+        observer.observe(stageTitle, { childList: true, characterData: true, subtree: true });
+      }
     })();
   </script>
 </body>
